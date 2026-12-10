@@ -157,6 +157,37 @@ function StudioPage() {
     void refresh();
   }, [refresh]);
 
+  // OYLA-style reversible scroll scrub: scale the hero/scrub image with scroll progress.
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const hero = document.getElementById('hero-media');
+        if (hero) {
+          const y = window.scrollY;
+          const s = 1 + Math.min(y / 1400, 0.18);
+          (hero as HTMLElement).style.transform = `scale(${s.toFixed(4)})`;
+        }
+        const scrub = document.querySelector('.oyla-scrub') as HTMLElement | null;
+        const img = document.querySelector('.oyla-scrub-img') as HTMLElement | null;
+        if (scrub && img) {
+          const r = scrub.getBoundingClientRect();
+          const total = Math.max(r.height - window.innerHeight, 1);
+          const p = Math.min(Math.max(-r.top / total, 0), 1);
+          const scale = 1 + p * 0.18;
+          const ty = p * -4;
+          img.style.transform = `scale(${scale.toFixed(4)}) translateY(${ty.toFixed(2)}%)`;
+        }
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
   useEffect(() => {
     const urls = files.map((file) => URL.createObjectURL(file));
     setPreviews(urls);
@@ -252,161 +283,120 @@ function StudioPage() {
   const left = status ? `${status.quota.left} of ${status.quota.free} free batches left` : 'Checking free batches…';
 
   return (
-    <div className="jt">
-      <div className="jt-strip" role="status">
-        <span className="jt-brand">◇ TryOn Studio</span>
-        <span className="jt-badge">{status ? (status.demo ? 'DEMO' : 'LIVE') : '…'}</span>
-        <span className="jt-pill">{status ? `Free left: ${status.quota.left}/${status.quota.free}` : '…'}</span>
-        <a className="jt-strip-cta" href="#tool">
-          Start free →
-        </a>
-      </div>
-
-      <section className="jt-hero" aria-labelledby="studio-title">
-        <p className="jt-eyebrow">Made for Etsy sellers</p>
-        <h1 id="studio-title">
-          Turn 1 flat photo into <em>4 Etsy-ready shots</em>.
-        </h1>
-        <p className="jt-lede">
-          White-background main, on-hand lifestyle, size compare &amp; detail macro — in about 30 seconds.
-          List faster, answer fewer “how big is it?” messages, and look like a studio did it.
-        </p>
-        <div className="jt-cta-row">
-          <a className="jt-btn" href="#tool">
-            Make my 4 shots — free
-          </a>
-          <a className="jt-btn sec" href="#compare">
-            See before → after
-          </a>
+    <div className="oyla">
+      {/* HERO: fisheye/close product image + oversized serif headline (OYLA reference) */}
+      <section className="oyla-hero" aria-labelledby="studio-title">
+        <div className="oyla-hero-media" id="hero-media">
+          <img className="oyla-hero-img" src="/ring-worn.webp" alt="Jewelry worn close-up" />
+          <div className="oyla-hero-vignette" aria-hidden="true" />
         </div>
-        <ul className="jt-trust">
-          <li>No login, no app to install</li>
-          <li>3 free batches per visitor</li>
-          <li>ZIP download included</li>
-          <li>Rings, necklaces, watches, bags &amp; more</li>
-        </ul>
+        <div className="oyla-hero-copy">
+          <p className="oyla-hero-kicker">TRYON STUDIO · PRODUCT PHOTOGRAPHY</p>
+          <h1 id="studio-title" className="oyla-hero-title">
+            <span className="oyla-hero-line">MEASURED</span>
+            <span className="oyla-hero-line italic">PURITY</span>
+          </h1>
+          <p className="oyla-hero-sub">
+            One flat photo in. Four studio shots out — white, worn, scale, macro. Your product, kept true.
+          </p>
+          <div className="oyla-hero-actions">
+            <a className="oyla-discover" href="#workbench" onClick={(e)=>{e.preventDefault(); document.getElementById('tool')?.scrollIntoView({behavior:'smooth'});}}>
+              <span className="oyla-discover-dot" aria-hidden="true" />
+              DISCOVER
+            </a>
+            <span className="oyla-hero-pill">{status ? `${status.quota.left}/${status.quota.free} free batches` : '3 free batches'}</span>
+          </div>
+        </div>
+        <div className="oyla-hero-side" aria-hidden="true">
+          <span>SCROLL</span>
+          <span className="oyla-hero-side-line" />
+        </div>
       </section>
 
-      <section className="jt-block" id="compare" aria-labelledby="compare-heading">
-        <p className="jt-kicker">Before → after</p>
-        <h2 id="compare-heading">From a gray phone snap to a listing buyers trust.</h2>
-        <p className="jt-secs">
-          Shoppers zoom, check the scale, and picture it worn. One flat photo can’t do all three — this set
-          can. Below: a real ring run through this studio.
-        </p>
-        <div className="jt-ba">
-          <figure className="jt-frame">
-            <img
-              src="/demo/before.jpg"
-              alt="Flat ring photo uploaded by the seller"
-              loading="lazy"
-              className="jt-contain"
-            />
-            <figcaption>
-              <span className="jt-tag before">Before</span>
-              <strong>What you upload:</strong> 1 flat product photo (phone pic is fine).
-            </figcaption>
-          </figure>
-          <figure className="jt-frame">
-            <div className="jt-after-grid">
-              <div className="jt-mini">
-                <img src="/demo/after-white.svg" alt="White-background main shot" loading="lazy" />
-                <p>
-                  <strong>1 · White-bg main</strong>Clean cover image for search
-                </p>
-              </div>
-              <div className="jt-mini">
-                <img src="/demo/after-use.png" alt="Ring shown worn on a hand" loading="lazy" />
-                <p>
-                  <strong>2 · On-hand lifestyle</strong>“How does it look worn?”
-                </p>
-              </div>
-              <div className="jt-mini">
-                <img src="/demo/after-scale.svg" alt="Size compare with coin and ruler" loading="lazy" />
-                <p>
-                  <strong>3 · Size compare</strong>Coin + mm ruler, fewer returns
-                </p>
-              </div>
-              <div className="jt-mini">
-                <img src="/demo/after-detail.svg" alt="Detail macro close-up" loading="lazy" />
-                <p>
-                  <strong>4 · Detail macro</strong>Texture &amp; finish, 2.5× zoom
-                </p>
-              </div>
-            </div>
-            <figcaption>
-              <span className="jt-tag after">After</span>
-              <strong>What you download:</strong> 4 studio shots + ZIP of everything.
-            </figcaption>
-          </figure>
+      {/* SCROLL SCRUB: sticky push-in (reversible) */}
+      <section className="oyla-scrub" aria-label="Scroll to reveal detail">
+        <div className="oyla-scrub-sticky">
+          <div className="oyla-scrub-frame">
+            <img className="oyla-scrub-img" src="/demo/after-use.png" alt="On-hand jewelry detail, pushing in on scroll" />
+          </div>
+          <div className="oyla-scrub-caption">
+            <p className="oyla-cap-index">01 / 04</p>
+            <p className="oyla-cap-title">THE WORN SHOT</p>
+            <p className="oyla-cap-note">Your original pixels, composited — never redrawn.</p>
+          </div>
         </div>
-        <p className="jt-fidelity">
-          🔒 <strong>Proportion promise:</strong> the on-hand shot composites your{' '}
-          <u>original product pixels</u> onto a generated hand/background — we never let the model redraw your
-          piece, and a pixel self-check flags any mismatch.{' '}
-          <span className="muted">Above: real output from this studio (ring sample; on-hand shot is a LIVE composite).</span>
-        </p>
       </section>
 
-      <section className="jt-block" aria-labelledby="get-heading">
-        <p className="jt-kicker">What you get</p>
-        <h2 id="get-heading">Four shots that answer every buyer question.</h2>
-        <p className="jt-secs">
-          Etsy rewards listings people click, zoom, and favorite. Each frame in the set has one job.
-        </p>
-        <div className="jt-shots">
-          {SHOTS.map((shot) => (
-            <div className="jt-shot" key={shot.title}>
-              <img src={shot.src} alt={shot.alt} loading="lazy" />
-              <div className="jt-shot-txt">
-                <strong>{shot.title}</strong>
-                <p>{shot.body}</p>
+      {/* PRODUCT HORIZONTAL RAIL (replaces $480 six cards with $19/100 + 3 free) */}
+      <section className="oyla-rail-block" aria-labelledby="rail-heading">
+        <div className="oyla-rail-head">
+          <p className="oyla-kicker">THE FOUR SHOTS</p>
+          <h2 id="rail-heading" className="oyla-h2">One photo. <em>Four frames.</em></h2>
+        </div>
+        <div className="oyla-rail" role="list">
+          {SHOTS.map((shot, i) => (
+            <article className="oyla-card" key={shot.title} role="listitem">
+              <div className="oyla-card-media">
+                <img src={shot.src} alt={shot.alt} loading="lazy" />
               </div>
-            </div>
+              <div className="oyla-card-meta">
+                <p className="oyla-card-name">{shot.title.replace(/^\d+\s·\s/, '')}</p>
+                <p className="oyla-card-price">0{i + 1}</p>
+              </div>
+              <p className="oyla-card-body">{shot.body}</p>
+            </article>
           ))}
+          <article className="oyla-card oyla-card-offer" role="listitem">
+            <div className="oyla-card-media offer">
+              <div className="oyla-offer-inner">
+                <p className="oyla-offer-big">$19</p>
+                <p className="oyla-offer-sub">100 studio images</p>
+                <div className="oyla-offer-rule" />
+                <p className="oyla-offer-note">one-time · no subscription</p>
+              </div>
+            </div>
+            <div className="oyla-card-meta">
+              <p className="oyla-card-name">Image pack</p>
+              <p className="oyla-card-price">$19</p>
+            </div>
+            <p className="oyla-card-body">Or start with <strong>3 free batches</strong> — no login, no card. 4 shots per photo, ZIP included.</p>
+            <a className="oyla-inline-link" href="#tool" onClick={(e)=>{e.preventDefault(); document.getElementById('tool')?.scrollIntoView({behavior:'smooth'});}}>Start free →</a>
+          </article>
         </div>
       </section>
 
-      <section className="jt-block" aria-labelledby="how-heading">
-        <p className="jt-kicker">How it works</p>
-        <h2 id="how-heading">Three steps, about 30 seconds.</h2>
-        <p className="jt-secs">Same flow every time. No editing skills needed.</p>
-        <div className="jt-steps">
-          <div className="jt-step">
-            <div className="jt-n">1</div>
-            <strong>Upload 1 photo</strong>
-            <p>A flat lay or phone snap, PNG/JPG/WebP up to 15&nbsp;MB. Add up to 5 per batch if you have variants.</p>
-          </div>
-          <div className="jt-step">
-            <div className="jt-n">2</div>
-            <strong>Pick the category</strong>
-            <p>Ring, necklace, watch, bag, shoes… so the “in-use” scene puts your piece in the right place.</p>
-          </div>
-          <div className="jt-step">
-            <div className="jt-n">3</div>
-            <strong>Generate &amp; download ZIP</strong>
-            <p>Get all 4 shots per photo, then grab one ZIP with everything — ready to upload to Etsy.</p>
-          </div>
+      {/* MADE WITHOUT COMPROMISE -> fidelity promise + stats */}
+      <section className="oyla-values" id="about" aria-labelledby="values-heading">
+        <div className="oyla-values-inner">
+          <p className="oyla-kicker">MADE WITHOUT COMPROMISE</p>
+          <h2 id="values-heading" className="oyla-h2 big">Your piece.<br /><em>Never redrawn.</em></h2>
+          <p className="oyla-values-copy">
+            The on-hand shot composites your original product pixels onto a generated scene — we never let the model
+            redraw your piece. A pixel self-check flags any mismatch. The size-compare shot keeps your product at its
+            uploaded aspect ratio next to a coin and a millimeter ruler. Honest output, or a labeled demo.
+          </p>
+          <a className="oyla-text-cta" href="#tool" onClick={(e)=>{e.preventDefault(); document.getElementById('tool')?.scrollIntoView({behavior:'smooth'});}}>TRY THE STUDIO</a>
+        </div>
+        <div className="oyla-stats">
+          <div className="oyla-stat"><p className="oyla-stat-num">100%</p><p className="oyla-stat-label">Original pixels</p><p className="oyla-stat-note">The on-hand shot composites your real product — never regenerated</p></div>
+          <div className="oyla-stat"><p className="oyla-stat-num">4</p><p className="oyla-stat-label">Shots per photo</p><p className="oyla-stat-note">White-bg, on-hand, size compare, detail macro — one batch</p></div>
+          <div className="oyla-stat"><p className="oyla-stat-num">~30s</p><p className="oyla-stat-label">Per batch</p><p className="oyla-stat-note">Upload a flat lay, pick a category, download the ZIP</p></div>
+          <div className="oyla-stat"><p className="oyla-stat-num">3</p><p className="oyla-stat-label">Free batches</p><p className="oyla-stat-note">No login, no card. Enough to shoot a bestseller end-to-end</p></div>
         </div>
       </section>
 
-      <section className="jt-block lux-stage" aria-labelledby="workbench-title">
-        <div className="lux-workbench" id="tool">
+      {/* WORKBENCH (kept functional, restyled) */}
+      <section className="oyla-workbench-wrap" id="workbench" aria-labelledby="workbench-title">
+        <div className="lux-workbench oyla-workbench" id="tool">
           <p className="lux-eyebrow">Atelier · Generate</p>
           <h2 id="workbench-title" className="lux-title">
             Compose your <em>four-shot</em> suite
           </h2>
           <p className="lux-sub">
-            {left} — ivory workbench, same flow, same quota. Upload once, choose a look, take four Etsy-ready
-            frames home.
+            {left} — one upload, four frames. Your originals stay intact.
           </p>
 
-          {/* Elegant step bar: Upload → Atelier → Four shots (no bare spinner) */}
-          <ol
-            className="lux-steps"
-            aria-label={running ? 'Rendering your studio set' : result ? 'Studio set ready' : 'How this run flows'}
-            aria-busy={running}
-          >
+          <ol className="lux-steps" aria-label={running ? 'Rendering your studio set' : result ? 'Studio set ready' : 'How this run flows'} aria-busy={running}>
             {[
               { n: '01', t: files.length ? `${files.length} photo${files.length > 1 ? 's' : ''} ready` : 'Upload', d: 'Flat lay, up to 5' },
               { n: '02', t: running ? 'Atelier rendering' : 'Atelier', d: running ? 'Compositing originals' : 'Original pixels kept' },
@@ -417,69 +407,27 @@ function StudioPage() {
               return (
                 <li key={s.n} className={`lux-step${active ? ' on' : ''}${current ? ' now' : ''}`}>
                   <span className="lux-step-n">{s.n}</span>
-                  <span className="lux-step-t">
-                    <strong>{s.t}</strong>
-                    <span>{s.d}</span>
-                  </span>
+                  <span className="lux-step-t"><strong>{s.t}</strong><span>{s.d}</span></span>
                   {i < 2 && <span className="lux-step-line" aria-hidden="true" />}
                 </li>
               );
             })}
           </ol>
-          {running && (
-            <div className="lux-progress" role="status" aria-label="Rendering in progress">
-              <span />
-            </div>
-          )}
+          {running && <div className="lux-progress" role="status" aria-label="Rendering in progress"><span /></div>}
 
-          <form
-            aria-busy={running}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(files);
-            }}
-          >
+          <form aria-busy={running} onSubmit={(event) => { event.preventDefault(); void run(files); }}>
             <fieldset disabled={running} className="lux-controls">
-              {/* 1 · Large drag-drop upload card */}
-              <p className="lux-label" id="upload-label">
-                <span>01 — Upload</span> product flat photo · max 5
-              </p>
+              <p className="lux-label" id="upload-label"><span>01 — Upload</span> product flat photo · max 5</p>
               <div
                 className={`lux-drop${dragOver ? ' over' : ''}${files.length ? ' filled' : ''}`}
-                role="button"
-                tabIndex={0}
-                aria-labelledby="upload-label"
-                aria-disabled={running}
+                role="button" tabIndex={0} aria-labelledby="upload-label" aria-disabled={running}
                 onClick={() => document.getElementById('studio-files')?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    document.getElementById('studio-files')?.click();
-                  }
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOver(true);
-                }}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('studio-files')?.click(); } }}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOver(false);
-                  const dt = e.dataTransfer;
-                  if (dt?.files?.length) {
-                    setError(dt.files.length > 5 ? 'Only the first five photos were selected.' : null);
-                    setFiles(Array.from(dt.files).slice(0, 5));
-                  }
-                }}
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); const dt = e.dataTransfer; if (dt?.files?.length) { setError(dt.files.length > 5 ? 'Only the first five photos were selected.' : null); setFiles(Array.from(dt.files).slice(0, 5)); } }}
               >
-                <input
-                  id="studio-files"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  hidden
-                  onChange={(event) => pick(event.target.files)}
-                />
+                <input id="studio-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(event) => pick(event.target.files)} />
                 {previews.length ? (
                   <div className="lux-previews" aria-label="Upload previews">
                     {previews.map((src, index) => (
@@ -488,16 +436,11 @@ function StudioPage() {
                         <figcaption>{files[index]?.name?.slice(0, 18) ?? `Photo ${index + 1}`}</figcaption>
                       </figure>
                     ))}
-                    <div className="lux-thumb lux-more">
-                      <span>+</span>
-                      <p>Drop to replace · click to browse</p>
-                    </div>
+                    <div className="lux-thumb lux-more"><span>+</span><p>Drop to replace · click to browse</p></div>
                   </div>
                 ) : (
                   <>
-                    <span className="lux-drop-mark" aria-hidden="true">
-                      ◇
-                    </span>
+                    <span className="lux-drop-mark" aria-hidden="true">◇</span>
                     <strong>Drop your flat lay here</strong>
                     <p>PNG · JPG · WebP, up to 15MB each — or click to browse. Phone snaps welcome.</p>
                     <span className="lux-drop-cta">Choose photos</span>
@@ -506,32 +449,15 @@ function StudioPage() {
               </div>
               {files.length > 0 && (
                 <div className="lux-upload-row">
-                  <span>
-                    {files.length} selected · {files.map((f) => f.name).join(', ').slice(0, 60)}
-                    {files.length > 1 || (files[0]?.name?.length ?? 0) > 60 ? '…' : ''}
-                  </span>
-                  <button type="button" className="lux-link" onClick={() => setFiles([])}>
-                    Clear
-                  </button>
+                  <span>{files.length} selected · {files.map((f) => f.name).join(', ').slice(0, 60)}{files.length > 1 || (files[0]?.name?.length ?? 0) > 60 ? '…' : ''}</span>
+                  <button type="button" className="lux-link" onClick={() => setFiles([])}>Clear</button>
                 </div>
               )}
 
-              {/* 2 · Lookbook horizontal category rail */}
-              <p className="lux-label" id="category-label">
-                <span>02 — Choose</span> your piece · lookbook swipe
-              </p>
+              <p className="lux-label" id="category-label"><span>02 — Choose</span> your piece · lookbook swipe</p>
               <div className="lux-rail" role="group" aria-labelledby="category-label">
                 {CATS.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={kind === value}
-                    className={`lux-look${kind === value ? ' on' : ''}`}
-                    onClick={() => {
-                      setKind(value);
-                      setTemplate(null);
-                    }}
-                  >
+                  <button key={value} type="button" aria-pressed={kind === value} className={`lux-look${kind === value ? ' on' : ''}`} onClick={() => { setKind(value); setTemplate(null); }}>
                     <img src={CAT_PREVIEW[value] ?? '/ring-flat.webp'} alt="" loading="lazy" aria-hidden="true" />
                     <strong>{label}</strong>
                     <span>{value === kind ? 'Selected' : TEMPLATES.find((t) => t.category === value)?.name ?? 'Atelier'}</span>
@@ -539,95 +465,31 @@ function StudioPage() {
                 ))}
               </div>
 
-              {/* 3 · Template look rail */}
-              <p className="lux-label" id="template-label">
-                <span>03 — Style</span> template look · <span className="muted">optional, one tap applies</span>
-              </p>
+              <p className="lux-label" id="template-label"><span>03 — Style</span> template look · <span className="muted">optional, one tap applies</span></p>
               <div className="lux-chips" role="group" aria-labelledby="template-label">
-                <button
-                  type="button"
-                  aria-pressed={!template}
-                  className={!template ? 'lux-chip on' : 'lux-chip'}
-                  onClick={() => setTemplate(null)}
-                >
-                  Standard 4-shot
-                </button>
-                {TEMPLATES.filter((t) => t.category === kind)
-                  .slice(0, 8)
-                  .map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      aria-pressed={template === t.id}
-                      className={template === t.id ? 'lux-chip on' : 'lux-chip'}
-                      onClick={() => setTemplate(t.id)}
-                      title={t.blurb}
-                    >
-                      {t.name}
-                    </button>
-                  ))}
+                <button type="button" aria-pressed={!template} className={!template ? 'lux-chip on' : 'lux-chip'} onClick={() => setTemplate(null)}>Standard 4-shot</button>
+                {TEMPLATES.filter((t) => t.category === kind).slice(0, 8).map((t) => (
+                  <button key={t.id} type="button" aria-pressed={template === t.id} className={template === t.id ? 'lux-chip on' : 'lux-chip'} onClick={() => setTemplate(t.id)} title={t.blurb}>{t.name}</button>
+                ))}
               </div>
-              {template && (
-                <p className="lux-note">
-                  Look: <strong>{TEMPLATES.find((t) => t.id === template)?.name}</strong>{' '}
-                  <button type="button" className="lux-link" onClick={() => setTemplate(null)}>
-                    clear
-                  </button>
-                </p>
-              )}
+              {template && <p className="lux-note">Look: <strong>{TEMPLATES.find((t) => t.id === template)?.name}</strong> <button type="button" className="lux-link" onClick={() => setTemplate(null)}>clear</button></p>}
 
-              <label className="lux-check">
-                <input
-                  type="checkbox"
-                  checked={combo}
-                  onChange={(event) => setCombo(event.target.checked)}
-                />
-                <span>
-                  Pair as a full set — wear all uploads together <em>(needs 2+ photos, same batch)</em>
-                </span>
-              </label>
+              <label className="lux-check"><input type="checkbox" checked={combo} onChange={(event) => setCombo(event.target.checked)} /><span>Pair as a full set — wear all uploads together <em>(needs 2+ photos, same batch)</em></span></label>
               {config.checkoutAvailable && session.data && (
-                <label className="lux-check">
-                  <input
-                    type="checkbox"
-                    checked={useCredits}
-                    onChange={(event) => setUseCredits(event.target.checked)}
-                  />
-                  <span>
-                    Use purchased credits · <strong>4 per product photo</strong>
-                  </span>
-                </label>
+                <label className="lux-check"><input type="checkbox" checked={useCredits} onChange={(event) => setUseCredits(event.target.checked)} /><span>Use purchased credits · <strong>4 per product photo</strong></span></label>
               )}
 
-              {/* Thin-outline generate button */}
               <button type="submit" className="lux-generate" disabled={running || !files.length}>
                 <span className="lux-gen-rule" aria-hidden="true" />
                 {running ? 'Composing your four shots…' : useCredits ? `Generate · ${files.length * 4} credits` : 'Generate 4 shots'}
                 <span className="lux-gen-rule" aria-hidden="true" />
               </button>
               <div className="lux-aux">
-                <button type="button" className="lux-ghost" onClick={() => void loadSample()}>
-                  Try a sample — no upload
-                </button>
-                <button
-                  type="button"
-                  className="lux-ghost"
-                  disabled={!lastFiles.current.length || running}
-                  onClick={() => void run(lastFiles.current)}
-                >
-                  Retry last batch
-                </button>
+                <button type="button" className="lux-ghost" onClick={() => void loadSample()}>Try a sample — no upload</button>
+                <button type="button" className="lux-ghost" disabled={!lastFiles.current.length || running} onClick={() => void run(lastFiles.current)}>Retry last batch</button>
               </div>
-              {error && (
-                <p className="lux-err" role="alert">
-                  {error}
-                </p>
-              )}
-              <p className="lux-note muted">
-                {status
-                  ? `Spent $${status.budget.totalCost.toFixed(2)} / $${status.budget.limit} · Free left: ${status.quota.left}/${status.quota.free}`
-                  : 'Budget: …'}
-              </p>
+              {error && <p className="lux-err" role="alert">{error}</p>}
+              <p className="lux-note muted">{status ? `Spent $${status.budget.totalCost.toFixed(2)} / $${status.budget.limit} · Free left: ${status.quota.left}/${status.quota.free}` : 'Budget: …'}</p>
             </fieldset>
           </form>
 
@@ -636,82 +498,44 @@ function StudioPage() {
               <div className="lux-result-head">
                 <div>
                   <p className="lux-eyebrow sm">Finished suite</p>
-                  <h3>
-                    Batch {result.batchId} · {result.kind}
-                    {result.template ? ` · ${TEMPLATES.find((t) => t.id === result.template)?.name ?? result.template}` : ''} ·{' '}
-                    {result.demo ? 'DEMO' : 'LIVE'}
-                  </h3>
+                  <h3>Batch {result.batchId} · {result.kind}{result.template ? ` · ${TEMPLATES.find((t) => t.id === result.template)?.name ?? result.template}` : ''} · {result.demo ? 'DEMO' : 'LIVE'}</h3>
                 </div>
-                <a className="lux-zip" href={result.zipUrl}>
-                  ↓ Download ZIP
-                </a>
+                <a className="lux-zip" href={result.zipUrl}>↓ Download ZIP</a>
               </div>
-              {result.combo?.requested && (
-                <p className="lux-note muted">
-                  {result.combo.rendered
-                    ? 'Full-set look included below — all pieces worn together.'
-                    : `Full-set look skipped: ${result.combo.error ?? 'needs 2+ separable photos'}.`}
-                </p>
-              )}
-              {Boolean(result.images?.failed) && (
-                <p className="lux-note muted">
-                  Some images could not be generated.{' '}
-                  {result.paid ? 'The ZIP contains the available files.' : 'Illustrated fallbacks are labeled below.'}
-                </p>
-              )}
+              {result.combo?.requested && <p className="lux-note muted">{result.combo.rendered ? 'Full-set look included below — all pieces worn together.' : `Full-set look skipped: ${result.combo.error ?? 'needs 2+ separable photos'}.`}</p>}
+              {Boolean(result.images?.failed) && <p className="lux-note muted">Some images could not be generated. {result.paid ? 'The ZIP contains the available files.' : 'Illustrated fallbacks are labeled below.'}</p>}
               {result.writing?.copy && <p className="lux-note">{result.writing.copy}</p>}
               {result.items.map((item) => (
                 <div className="lux-group" key={`${item.source}-${item.fileName}`}>
-                  <h4>
-                    <span>{item.source === 0 ? 'Full set' : `Source ${item.source}`}</span> · {item.fileName}
-                  </h4>
-                  {/* 4-shot horizontal filmstrip, swipe on mobile */}
+                  <h4><span>{item.source === 0 ? 'Full set' : `Source ${item.source}`}</span> · {item.fileName}</h4>
                   <div className="lux-film" role="list" aria-label={`${item.fileName} four shots`}>
                     {item.outputs.map((output, idx) => (
                       <figure className="lux-frame" key={output.url} role="listitem">
                         <span className="lux-frame-n">{String(idx + 1).padStart(2, '0')}</span>
                         <img loading="lazy" src={output.url} alt={output.label} />
-                        <figcaption>
-                          {output.label}
-                          {output.generated === false ? ' · Preview' : ''}
-                        </figcaption>
+                        <figcaption>{output.label}{output.generated === false ? ' · Preview' : ''}</figcaption>
                       </figure>
                     ))}
                   </div>
                 </div>
               ))}
-              <a className="lux-zip full" href={result.zipUrl}>
-                ↓ Download full ZIP — ready for Etsy
-              </a>
+              <a className="lux-zip full" href={result.zipUrl}>↓ Download full ZIP — ready for Etsy</a>
             </div>
           )}
-          {/* Last-batch ZIP stays reachable even before a new result renders */}
-          {!result && lastZip && (
-            <a className="lux-zip ghost" href={lastZip}>
-              ↓ Download ZIP of last batch
-            </a>
-          )}
+          {!result && lastZip && <a className="lux-zip ghost" href={lastZip}>↓ Download ZIP of last batch</a>}
         </div>
       </section>
 
-      <section className="jt-block" id="templates" aria-labelledby="templates-heading">
-        <p className="jt-kicker">Template library</p>
-        <h2 id="templates-heading">20 ready looks. Press Recreate — no prompt needed.</h2>
-        <p className="jt-secs">
-          Pick a look, press <strong>Recreate</strong>. Your uploaded photo (or the sample) runs with that style
-          automatically — same batch, same free quota. Ring on hand, necklace on neck, earrings on ear.
-        </p>
+      {/* TEMPLATE LIBRARY */}
+      <section className="oyla-block" id="templates" aria-labelledby="templates-heading">
+        <div className="oyla-block-head">
+          <p className="oyla-kicker">TEMPLATE LIBRARY</p>
+          <h2 id="templates-heading" className="oyla-h2">20 ready looks. <em>Recreate.</em></h2>
+          <p className="oyla-secs">Pick a look, press Recreate. Your uploaded photo (or the sample) runs with that style — same batch, same free quota.</p>
+        </div>
         <div className="tool-chips" role="group" aria-label="Filter templates">
           {['all', 'ring', 'necklace', 'earrings'].map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={tplFilter === f}
-              className={tplFilter === f ? 'chip on' : 'chip'}
-              onClick={() => setTplFilter(f)}
-            >
-              {f === 'all' ? 'All 20' : f[0]?.toUpperCase() + f.slice(1)}
-            </button>
+            <button key={f} type="button" aria-pressed={tplFilter === f} className={tplFilter === f ? 'chip on' : 'chip'} onClick={() => setTplFilter(f)}>{f === 'all' ? 'All 20' : f[0]?.toUpperCase() + f.slice(1)}</button>
           ))}
         </div>
         <div className="jt-tpl-grid">
@@ -720,153 +544,55 @@ function StudioPage() {
               <img src={t.preview} alt={`${t.name} preview`} loading="lazy" />
               <div className="jt-tpl-txt">
                 <strong>{t.name}</strong>
-                <p>
-                  {t.category} · {t.blurb}
-                </p>
-                <button type="button" className="jt-btn small" disabled={running} onClick={() => void recreate(t.id, t.category)}>
-                  Recreate
-                </button>
+                <p>{t.category} · {t.blurb}</p>
+                <button type="button" className="jt-btn small" disabled={running} onClick={() => void recreate(t.id, t.category)}>Recreate</button>
               </div>
             </div>
           ))}
         </div>
-        <p className="note">First 10 are live placeholders you can run today; the full 20 ship in this build.</p>
       </section>
 
-      <section className="jt-block" id="free" aria-labelledby="free-heading">
-        <p className="jt-kicker">Free allowance</p>
-        <h2 id="free-heading">Start free. No login, no card.</h2>
-        <p className="jt-secs">
-          Every visitor gets <strong>3 free batches</strong> (tracked by a cookie on this browser). One batch =
-          up to 5 photos in, 4 shots out per photo, plus a ZIP.
-        </p>
-        <div className="jt-free-grid">
-          <div className="jt-f">
-            <div className="jt-big">3</div>
-            <p>
-              <strong>Free batches</strong> per visitor. Enough to shoot your bestseller end-to-end and see the
-              click difference.
-            </p>
+      {/* FREE / LIMITS */}
+      <section className="oyla-block" id="free" aria-labelledby="free-heading">
+        <div className="oyla-block-head split">
+          <div>
+            <p className="oyla-kicker">FREE ALLOWANCE</p>
+            <h2 id="free-heading" className="oyla-h2">Start free. <em>No card.</em></h2>
           </div>
-          <div className="jt-f">
-            <div className="jt-big">5 + 4</div>
-            <p>
-              <strong>Up to 5 photos</strong> per batch → <strong>4 shots each</strong>. White-bg, in-use, size,
-              macro — 20 files max per run.
-            </p>
-          </div>
-          <div className="jt-f">
-            <div className="jt-big">ZIP</div>
-            <p>
-              <strong>One download</strong> with every original + every generated shot, named per batch. Upload
-              straight to Etsy.
-            </p>
-          </div>
+          <p className="oyla-secs">3 free batches per visitor (cookie). One batch = up to 5 photos × 4 shots + ZIP. After that, buy a $19 / 100-image pack — one-time, no subscription.</p>
         </div>
-        <p className="note">
-          After your 3 free batches you’ll see a friendly limit message — clear cookies won’t help on shared
-          machines; the counter is per browser. Server spend is capped so the demo stays alive for everyone.
-        </p>
-      </section>
-
-      <section className="jt-block" id="faq" aria-labelledby="faq-heading">
-        <p className="jt-kicker">FAQ</p>
-        <h2 id="faq-heading">Seller questions, answered straight.</h2>
-        <details open>
-          <summary>Are the proportions true to my piece? (scale fidelity)</summary>
-          <p>
-            Yes — and we’re strict about it. The <strong>on-hand shot never redraws your product</strong>: we cut
-            your original pixels out of the background and composite them onto a generated hand/scene, then run a
-            pixel self-check (mean/max diff) that flags any mismatch. The <strong>size-compare shot keeps your
-            product at its uploaded aspect ratio</strong> next to a coin and a millimeter ruler — but treat the
-            ruler as a <em>relative reference</em>, not a certified measurement. For exact dimensions, always list
-            your caliper-measured mm in the title and description.
-          </p>
-        </details>
-        <details>
-          <summary>Can I use these images commercially, on Etsy?</summary>
-          <p>
-            <strong>Yes — everything you upload and everything generated from it is yours to use
-            commercially</strong>, including Etsy listings, your shop banner, and ads. We claim no ownership over
-            your outputs. One caution: if your piece includes someone else’s trademarked charm or licensed artwork,
-            you’re responsible for having the right to sell it — the tool doesn’t grant that.
-          </p>
-        </details>
-        <details>
-          <summary>What kind of input photo works best?</summary>
-          <p>
-            A straight-down flat lay on a plain light background, filling ~70% of the frame, in focus, no heavy
-            filters. Phone photos are fine. For the cleanest on-hand composite, a separable background
-            (white/light) helps the cutout; busy patterned backdrops may fall back to a demo render for that shot.
-          </p>
-        </details>
-        <details>
-          <summary>Does the AI ever “redesign” my jewelry?</summary>
-          <p>
-            Not in the on-hand shot — that’s the whole point of the composite path:{' '}
-            <strong>original pixels in, original pixels out</strong>. If the cutout or the image API fails, that
-            shot falls back to a labeled demo render and the response tells you which shots are generated vs demo,
-            so you never mistake a mockup for a render.
-          </p>
-        </details>
-        <details>
-          <summary>What happens after my 3 free batches?</summary>
-          <p>
-            You’ll see “Free limit reached (3 batches per visitor).” There’s no paywall in this build — it simply
-            stops to protect the shared server budget. Need more? Run your own copy: clone the repo, add your image
-            key, and your quota resets on your machine.
-          </p>
-        </details>
-        <details>
-          <summary>What exactly do I download?</summary>
-          <p>
-            One ZIP per batch containing every source file plus all 4 shots per photo (white-bg, in-use, size
-            compare, detail macro). Upload the white-bg as your Etsy cover, then the other three in order.
-          </p>
-        </details>
-      </section>
-
-      <section className="jt-block" id="limitations" aria-labelledby="limitations-heading">
-        <p className="jt-kicker">Limitations</p>
-        <h2 id="limitations-heading">Honest limits — read before you list.</h2>
-        <div className="jt-steps">
-          <div className="jt-step">
-            <div className="jt-n">1</div>
-            <strong>Not a measuring tool</strong>
-            <p>Ruler and coin are relative references only. List your caliper-measured mm in the title.</p>
-          </div>
-          <div className="jt-step">
-            <div className="jt-n">2</div>
-            <strong>Thin chains can blur</strong>
-            <p>Fine chains under ~1mm may soften or break up in the lifestyle shot. Check the zoom before publishing.</p>
-          </div>
-          <div className="jt-step">
-            <div className="jt-n">3</div>
-            <strong>Verify against the flat photo</strong>
-            <p>Always compare each output with your original flat lay — stone count, shape and finish must match.</p>
-          </div>
+        <div className="oyla-stats compact">
+          <div className="oyla-stat"><p className="oyla-stat-num">3</p><p className="oyla-stat-label">Free batches</p></div>
+          <div className="oyla-stat"><p className="oyla-stat-num">5×4</p><p className="oyla-stat-label">Photos × shots</p></div>
+          <div className="oyla-stat"><p className="oyla-stat-num">$19</p><p className="oyla-stat-label">100 images</p></div>
+          <div className="oyla-stat"><p className="oyla-stat-num">ZIP</p><p className="oyla-stat-label">One download</p></div>
         </div>
       </section>
 
-      <section className="studio-pricing" id="pricing" aria-labelledby="pricing-heading">
-        <div>
-          <h2 id="pricing-heading">From a test shot to a full shop</h2>
-          <p>
-            Start with three free batches. Use an image pack for more listings, with four studio shots per
-            product photo.
-          </p>
-          <a href="#tool" className="studio-text-link">
-            Try the studio free
-          </a>
+      <section className="oyla-block" id="faq" aria-labelledby="faq-heading">
+        <div className="oyla-block-head"><p className="oyla-kicker">FAQ</p><h2 id="faq-heading" className="oyla-h2">Answered <em>straight.</em></h2></div>
+        <div className="oyla-faq">
+          <details open><summary>Are the proportions true to my piece?</summary><p>Yes. The on-hand shot never redraws your product: we cut your original pixels out and composite them onto a generated hand/scene, then run a pixel self-check (mean/max diff). The size-compare shot keeps your product at its uploaded aspect ratio next to a coin and mm ruler — treat the ruler as a relative reference, not a certified measurement. List your caliper-measured mm in the title.</p></details>
+          <details><summary>Does the AI ever “redesign” my jewelry?</summary><p>Not in the on-hand shot — original pixels in, original pixels out. If cutout or the image API fails, that shot falls back to a labeled demo render and the response tells you which shots are generated vs demo.</p></details>
+          <details><summary>Can I use these images commercially?</summary><p>Yes. Everything you upload and everything generated from it is yours to use commercially (Etsy listings, shop banner, ads). We claim no ownership over your outputs.</p></details>
+          <details><summary>What input photo works best?</summary><p>A straight-down flat lay on a plain light background, filling ~70% of the frame, in focus, no heavy filters. Phone photos are fine.</p></details>
+          <details><summary>What happens after my 3 free batches?</summary><p>You’ll see a friendly limit message. Buy the $19 / 100-image pack for more (one-time, no subscription), or run your own copy.</p></details>
+          <details><summary>What exactly do I download?</summary><p>One ZIP per batch containing every source file plus all 4 shots per photo (white-bg, in-use, size compare, detail macro).</p></details>
+        </div>
+      </section>
+
+      <section className="oyla-block" id="pricing" aria-labelledby="pricing-heading">
+        <div className="oyla-block-head split">
+          <div>
+            <p className="oyla-kicker">PRICING</p>
+            <h2 id="pricing-heading" className="oyla-h2">From a test <em>to a shop.</em></h2>
+          </div>
+          <p className="oyla-secs">Start with three free batches. Then a one-time image pack — 4 studio shots per product photo, no subscription.</p>
         </div>
         <Plans />
       </section>
 
-      <p className="jt-foot">
-        Keys stay on the server and are never committed. DEMO shots are local composites ($0); the on-hand shot
-        uses a real image API only when configured. Failures are retryable; cost is tracked server-side with a
-        hard cap.
-      </p>
+      <p className="oyla-footnote">Keys stay on the server and are never committed. DEMO shots are local composites ($0); the on-hand shot uses a real image API only when configured. Failures retryable; cost tracked server-side with a hard cap.</p>
     </div>
   );
 }

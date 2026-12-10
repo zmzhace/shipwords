@@ -20,6 +20,9 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
     links: [
+      { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+      { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
+      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&display=swap' },
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
     ],
@@ -86,16 +89,16 @@ function Layout() {
   }, [user?.id]);
 
   return (
-    <div className="page">
-      <header className="site-header">
-        <Link to="/" className="brand">
-          {site.name}
+    <div className="page oyla-shell">
+      <header className="site-header oyla-header">
+        <Link to="/" className="brand oyla-wordmark" aria-label="OYLA home">
+          OYLA
         </Link>
-        <nav>
-          <PricingLink source="nav">{m.common_nav_pricing()}</PricingLink>
-          {import.meta.env.DEV && <LocaleToggle />}
+        <nav className="oyla-nav">
+          <a className="oyla-nav-link oyla-about" href="/#about">ABOUT</a>
+          <a className="oyla-nav-link oyla-bag" href="/#pricing">[BAG]</a>
           {user ? (
-            <AccountLink className="avatar" title={user.email}>
+            <AccountLink className="avatar oyla-avatar" title={user.email}>
               {user.image ? (
                 <img src={user.image} alt="" referrerPolicy="no-referrer" />
               ) : (
@@ -105,25 +108,41 @@ function Layout() {
           ) : config.signInAvailable ? (
             <a
               href="/login"
+              className="oyla-nav-link oyla-signin"
               onClick={(e) => {
                 e.preventDefault();
                 openSignIn();
               }}
             >
-              {m.common_nav_sign_in()}
+              SIGN IN
             </a>
           ) : null}
+          <button type="button" className="oyla-menu" aria-label="Menu" onClick={() => document.getElementById('pricing')?.scrollIntoView({behavior:'smooth'})}>
+            <span /><span />
+          </button>
         </nav>
       </header>
       <main>
         <Outlet />
       </main>
-      <footer className="site-footer">
-        <span>{m.common_footer_notice({ year: new Date().getFullYear(), name: site.name })}</span>
-        <nav>
+      <footer className="site-footer oyla-footer" id="footer">
+        <div className="oyla-footer-left">
+          <span className="oyla-footer-brand">OYLA Studio</span>
+          <span className="oyla-footer-note">Handcrafted in small batches<br/>Based online · © OYLA {new Date().getFullYear()}</span>
+        </div>
+        <div className="oyla-footer-news">
+          <p className="oyla-news-title">Newsletter</p>
+          <p className="oyla-news-copy">Join our list. First to know new drops. 10% off your first order.</p>
+          <form className="oyla-news-form" onSubmit={(e)=>{e.preventDefault(); const el=e.currentTarget.querySelector('input'); if(el && el.value) { el.value=''; el.placeholder='Subscribed — thank you.'; }}}>
+            <input type="email" placeholder="Email address" aria-label="Email address" />
+            <button type="submit">SUBSCRIBE</button>
+          </form>
+        </div>
+        <nav className="oyla-footer-links">
           <Link to="/privacy">{m.common_footer_privacy()}</Link>
           <Link to="/terms">{m.common_footer_terms()}</Link>
           <Link to="/refunds">{m.common_footer_refunds()}</Link>
+          <Link to="/aup">{m.common_footer_aup()}</Link>
           <Link to="/dmca">{m.common_footer_dmca()}</Link>
           <a href={`mailto:${SUPPORT_EMAIL}`}>{m.common_footer_contact()}</a>
         </nav>
